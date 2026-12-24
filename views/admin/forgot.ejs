@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<div class="auth">
+  <a href="/" class="auth-brand"><img src="/img/logo.svg" alt="<%= settings.business_name %>" width="256" height="35"></a>
+  <% if (sent) { %>
+  <div class="form auth-form">
+    <h1 class="h2">Check your email</h1>
+    <p>If that email has a login here, a link to pick a new password is on its way. It works once and expires in 1 hour.</p>
+    <p class="muted">Nothing after a few minutes? Check your spam folder, or <a href="/admin/forgot">try your other email</a>. You may have signed up with a different one.</p>
+  </div>
+  <% } else { %>
+  <form method="post" action="/admin/forgot" class="form auth-form">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <h1 class="h2">Forgot your password?</h1>
+    <p class="muted">Type the email you sign in with and we’ll send you a link to pick a new one.</p>
+    <% if (error) { %><p class="field-error" role="alert"><%= error %></p><% } %>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username" required autofocus></div>
+    <button class="btn btn-navy btn-lg" type="submit">Email me a link</button>
+    <p class="muted auth-foot"><a href="/admin/login">Back to sign in</a></p>
+  </form>
+  <% } %>
+</div>
+</body></html>

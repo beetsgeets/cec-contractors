@@ -33,13 +33,15 @@ Environment variables (all optional locally):
 - `src/lib/images.js` — photo processing (sharp): large / medium / thumb, EXIF stripped
 - `views/` — EJS templates; `public/` — CSS, JS, logo files
 - `seed/jobs.json` — the initial jobs; `seed/prep_photos.py` regenerates `seed/uploads` from the original photo folders
+- `test/resettest.js` — password recovery, run against a real server with a fake mail service (`node test/resettest.js`)
 - `test/admintest.js` — end-to-end check of the admin in a phone-sized browser
 
 ## Admin
 
 `/admin` — first visit creates the first owner login. From there: post jobs,
 reorder photos, pick covers, write captions, see estimate requests, change
-phone numbers and emails, add a second login. While signed in, every public
+phone numbers and emails, add a second login. A forgotten password is reset
+from the sign-in page with an emailed one-time link (needs `RESEND_API_KEY`). While signed in, every public
 page gets an "Edit this page's text" button for click-to-edit copy.
 
 ## Deploying

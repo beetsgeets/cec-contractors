@@ -16,6 +16,7 @@ module.exports = {
   SESSION_SECRET: process.env.SESSION_SECRET || 'dev-only-secret-change-me',
   // Resend (transactional email) — https://resend.com
   RESEND_API_KEY: process.env.RESEND_API_KEY || '',
+  RESEND_URL: process.env.RESEND_URL || 'https://api.resend.com/emails', // tests point this at a fake
   // The address estimate requests are sent FROM. Must be on a domain verified
   // in Resend (ceccontractors.com). Until then Resend's onboarding address works
   // for testing to the account owner's own inbox only.

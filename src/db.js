@@ -86,6 +86,15 @@ CREATE TABLE IF NOT EXISTS invites (
   used_by INTEGER
 );
 
+-- Forgotten-password links. Only a hash of the link's code is kept, so a copy
+-- of the database can't be used to sign in.
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created TEXT NOT NULL DEFAULT (datetime('now')),
+  used_at TEXT
+);
+
 -- Old job web addresses that should still lead to the job (e.g. after a retitle).
 -- (leads.spam / leads.spam_reason are added below for databases created before them)
 CREATE TABLE IF NOT EXISTS slug_aliases (
@@ -99,6 +108,9 @@ CREATE TABLE IF NOT EXISTS slug_aliases (
   const leadCols = db.prepare('PRAGMA table_info(leads)').all().map(c => c.name);
   if (!leadCols.includes('spam')) db.exec("ALTER TABLE leads ADD COLUMN spam INTEGER NOT NULL DEFAULT 0");
   if (!leadCols.includes('spam_reason')) db.exec("ALTER TABLE leads ADD COLUMN spam_reason TEXT NOT NULL DEFAULT ''");
+  // Logins made before this moment (ms) no longer count; set by a password reset.
+  const userCols = db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
+  if (!userCols.includes('sessions_from')) db.exec('ALTER TABLE users ADD COLUMN sessions_from INTEGER NOT NULL DEFAULT 0');
 }
 
 // ---- helpers ---------------------------------------------------------------
@@ -118,10 +130,11 @@ const q = {
   users: {
     count: () => db.prepare('SELECT COUNT(*) c FROM users').get().c,
     byEmail: (e) => db.prepare('SELECT * FROM users WHERE lower(email)=lower(?)').get(e),
-    byId: (id) => db.prepare('SELECT id,name,email,created FROM users WHERE id=?').get(id),
+    byId: (id) => db.prepare('SELECT id,name,email,created,sessions_from FROM users WHERE id=?').get(id),
     all: () => db.prepare('SELECT id,name,email,created FROM users ORDER BY id').all(),
     create: (name, email, hash) => db.prepare('INSERT INTO users(name,email,password_hash) VALUES(?,?,?)').run(name, email, hash).lastInsertRowid,
     setPassword: (id, hash) => db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(hash, id),
+    endSessions: (id, now) => db.prepare('UPDATE users SET sessions_from=? WHERE id=?').run(now, id),
     remove: (id) => db.prepare('DELETE FROM users WHERE id=?').run(id),
   },
   jobs: {
@@ -173,6 +186,14 @@ const q = {
     use: (token, userId) => db.prepare("UPDATE invites SET used_at=datetime('now'), used_by=? WHERE token=?").run(userId, token),
     open: () => db.prepare("SELECT token, created FROM invites WHERE used_at IS NULL AND created > datetime('now','-7 days') ORDER BY created DESC").all(),
     revoke: (token) => db.prepare('DELETE FROM invites WHERE token=?').run(token),
+  },
+  resets: {
+    create: (hash, userId) => db.prepare('INSERT INTO password_resets(token_hash,user_id) VALUES(?,?)').run(hash, userId),
+    get: (hash) => db.prepare("SELECT * FROM password_resets WHERE token_hash=? AND used_at IS NULL AND created > datetime('now','-1 hour')").get(hash),
+    // Uses up every link this person has, not just the one they clicked.
+    useAll: (userId) => db.prepare("UPDATE password_resets SET used_at=datetime('now') WHERE user_id=? AND used_at IS NULL").run(userId),
+    countRecent: (userId) => db.prepare("SELECT COUNT(*) c FROM password_resets WHERE user_id=? AND created > datetime('now','-1 hour')").get(userId).c,
+    prune: () => db.prepare("DELETE FROM password_resets WHERE created < datetime('now','-7 days')").run(),
   },
   leads: {
     insert: (l) => db.prepare('INSERT INTO leads(name,phone,email,town,project_type,message,spam,spam_reason) VALUES(@name,@phone,@email,@town,@project_type,@message,@spam,@spam_reason)').run({ spam: 0, spam_reason: '', ...l }).lastInsertRowid,

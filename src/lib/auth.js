@@ -38,12 +38,34 @@ function loginFailed(ip) {
 }
 function loginSucceeded(ip) { attempts.delete(ip); }
 
+// Forgotten-password links: the emailed code is random, and only its hash is stored.
+function newResetToken() {
+  const token = crypto.randomBytes(32).toString('base64url');
+  return { token, hash: hashToken(token) };
+}
+function hashToken(token) { return crypto.createHash('sha256').update(String(token)).digest('hex'); }
+
+// At most 10 "forgot password" requests per IP per hour.
+const forgets = new Map();
+function forgotAllowed(ip) {
+  const now = Date.now();
+  for (const [k, v] of forgets) if (now - v.first > 60 * 60 * 1000) forgets.delete(k);
+  const rec = forgets.get(ip) || { first: now, count: 0 };
+  rec.count++;
+  forgets.set(ip, rec);
+  return rec.count <= 10;
+}
+
+function signIn(req, userId) { req.session.uid = userId; req.session.at = Date.now(); }
+
 // Attach req.user from the session cookie (if any).
 function loadUser(req, res, next) {
   req.user = null;
   if (req.session && req.session.uid) {
     req.user = q.users.byId(req.session.uid) || null;
-    if (!req.user) req.session = null;
+    // Signed in before the last password reset: that login no longer counts.
+    if (req.user && req.user.sessions_from > (req.session.at || 0)) req.user = null;
+    if (!req.user) req.session = {};
   }
   res.locals.user = req.user;
   next();
@@ -56,4 +78,4 @@ function requireUser(req, res, next) {
   res.redirect('/admin/login');
 }
 
-module.exports = { hashPassword, verifyPassword, loginAllowed, loginFailed, loginSucceeded, loadUser, requireUser };
+module.exports = { hashPassword, verifyPassword, loginAllowed, loginFailed, loginSucceeded, newResetToken, hashToken, forgotAllowed, signIn, loadUser, requireUser };

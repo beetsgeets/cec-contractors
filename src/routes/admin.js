@@ -5,6 +5,7 @@ const multer = require('multer');
 const { q } = require('../db');
 const cfg = require('../config');
 const auth = require('../lib/auth');
+const mail = require('../lib/mail');
 const images = require('../lib/images');
 const { DEFAULTS } = require('../lib/content');
 const { slugify, uniqueSlug, parseScope, fmtDate } = require('../lib/util');
@@ -31,7 +32,7 @@ r.post('/setup', (req, res) => {
     return res.status(422).render('admin/setup', { title: 'Set up your login', error: 'Name, email, and a password of at least 10 characters.' });
   }
   const id = q.users.create(name.trim(), email.trim(), auth.hashPassword(password));
-  req.session.uid = id;
+  auth.signIn(req, id);
   res.redirect('/admin');
 });
 
@@ -49,12 +50,54 @@ r.post('/login', (req, res) => {
     return res.status(401).render('admin/login', { title: 'Sign in', error: 'That email and password don’t match.' });
   }
   auth.loginSucceeded(req.ip);
-  req.session.uid = u.id;
+  auth.signIn(req, u.id);
   const to = req.session.returnTo || '/admin';
   delete req.session.returnTo;
   res.redirect(to);
 });
 r.post('/logout', (req, res) => { req.session = null; res.redirect('/'); });
+
+// ---- forgotten password: email a one-time link ------------------------------------------
+r.use(['/forgot', '/reset'], (req, res, next) => { res.set({ 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' }); next(); });
+r.get('/forgot', (req, res) => res.render('admin/forgot', { title: 'Reset your password', sent: false, error: null }));
+r.post('/forgot', (req, res) => {
+  if (!auth.forgotAllowed(req.ip)) return res.status(429).render('admin/forgot', { title: 'Reset your password', sent: false, error: 'Too many requests. Wait an hour and try again.' });
+  const u = q.users.byEmail(String(req.body.email || '').trim());
+  // The page says the same thing either way, so it can't be used to find out who has a login.
+  if (u && q.resets.countRecent(u.id) < 3) {
+    const { token, hash } = auth.newResetToken();
+    q.resets.prune();
+    q.resets.create(hash, u.id);
+    mail.sendResetEmail(u, token)
+      .then(x => { if (!x.ok) console.error('Password link email failed:', x.reason); })
+      .catch(e => console.error('Password link email failed:', e.message));
+  }
+  res.render('admin/forgot', { title: 'Reset your password', sent: true, error: null });
+});
+r.get('/reset/:token', (req, res) => {
+  const reset = q.resets.get(auth.hashToken(req.params.token));
+  res.status(reset ? 200 : 410).render('admin/reset', { title: 'Pick a new password', token: reset ? req.params.token : null, error: null });
+});
+r.post('/reset/:token', (req, res) => {
+  const reset = q.resets.get(auth.hashToken(req.params.token));
+  const u = reset && q.users.byId(reset.user_id);
+  if (!u) return res.status(410).render('admin/reset', { title: 'Pick a new password', token: null, error: null });
+  const password = String(req.body.password || '');
+  const problem = password.length < 10 ? 'Use at least 10 characters.' : password !== req.body.again ? 'Those two passwords don’t match.' : null;
+  if (problem) return res.status(422).render('admin/reset', { title: 'Pick a new password', token: req.params.token, error: problem });
+  q.tx(() => {
+    q.users.setPassword(u.id, auth.hashPassword(password));
+    q.users.endSessions(u.id, Date.now());
+    q.resets.useAll(u.id);
+  });
+  auth.loginSucceeded(req.ip);
+  auth.signIn(req, u.id);
+  mail.sendPasswordChangedEmail(u)
+    .then(x => { if (!x.ok) console.error('Password-changed email failed:', x.reason); })
+    .catch(e => console.error('Password-changed email failed:', e.message));
+  req.session.flash = 'Password changed. You’re signed in here, and signed out everywhere else.';
+  res.redirect('/admin/settings');
+});
 
 // ---- invite links: an owner makes a link, the new person creates their own login --------
 r.get('/join/:token', (req, res) => {
@@ -75,7 +118,7 @@ r.post('/join/:token', (req, res) => {
   }
   const id = q.users.create(form.name, form.email, auth.hashPassword(password));
   q.invites.use(inv.token, id);
-  req.session.uid = id;
+  auth.signIn(req, id);
   req.session.flash = `Welcome, ${form.name}. You're signed in.`;
   res.redirect('/admin/help');
 });
