@@ -10,7 +10,7 @@
     </nav>
   </div>
   <% if (spam) { %>
-    <p class="muted">Sales pitches sent through the form (SEO, marketing, loans and the like) land here instead of your inbox. Nothing is deleted. If a real customer ever ends up here, tap <strong>Not spam</strong> to move it to New.</p>
+    <p class="muted">Sales pitches sent through the form (SEO, marketing, websites, investors, fake reviews and the like) land here instead of your inbox. Nothing is deleted. If a real customer ever ends up here, tap <strong>Not spam</strong> to move it to New.</p>
   <% } else { %>
     <p class="muted">Everything sent through the website form lands here, and is also emailed to <%= settings.lead_emails %>. Obvious sales pitches skip your inbox and go to <a href="/admin/leads?spam=1">Probably spam</a>.</p>
   <% } %>

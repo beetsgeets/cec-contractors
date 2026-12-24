@@ -34,6 +34,7 @@ Environment variables (all optional locally):
 - `views/` — EJS templates; `public/` — CSS, JS, logo files
 - `seed/jobs.json` — the initial jobs; `seed/prep_photos.py` regenerates `seed/uploads` from the original photo folders
 - `test/resettest.js` — password recovery, run against a real server with a fake mail service (`node test/resettest.js`)
+- `test/spamtest.js` — the contact form's spam filter: pitches it must catch and customers it must not (`node test/spamtest.js`)
 - `test/admintest.js` — end-to-end check of the admin in a phone-sized browser
 
 ## Admin

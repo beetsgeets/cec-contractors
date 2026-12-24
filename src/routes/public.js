@@ -4,7 +4,7 @@ const cfg = require('../config');
 const indexnow = require('../lib/indexnow');
 const images = require('../lib/images');
 const { sendLeadEmail } = require('../lib/mail');
-const { spamReason } = require('../lib/spam');
+const { spamReason, PROJECT_TYPES } = require('../lib/spam');
 
 const r = express.Router();
 
@@ -147,8 +147,9 @@ r.get('/about', (req, res) => {
 });
 
 r.get('/contact', (req, res) => {
+  req.session.contactAt = Date.now(); // a form sent seconds after opening is a bot
   const s = res.locals.settings;
-  res.render('contact', { title: 'Request an estimate', description: `Call ${s.phone_primary_name || 'us'} or send project details for a free estimate. Serving ${s.service_area}.`, sent: req.query.sent === '1', errors: null, form: {} });
+  res.render('contact', { projectTypes: PROJECT_TYPES, title: 'Request an estimate', description: `Call ${s.phone_primary_name || 'us'} or send project details for a free estimate. Serving ${s.service_area}.`, sent: req.query.sent === '1', errors: null, form: {} });
 });
 
 // Simple per-IP throttle for the contact form: 5 per hour.
@@ -179,13 +180,13 @@ r.post('/contact', async (req, res) => {
   if (form.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)) errors.email = 'That email doesn’t look right.';
   if (!form.message) errors.message = 'A few words about the project.';
   if (Object.keys(errors).length) {
-    return res.status(422).render('contact', { title: 'Request an estimate', description: '', sent: false, errors, form });
+    return res.status(422).render('contact', { projectTypes: PROJECT_TYPES, title: 'Request an estimate', description: '', sent: false, errors, form });
   }
   if (!allowSend(req.ip)) {
-    return res.status(429).render('contact', { title: 'Request an estimate', description: '', sent: false, errors: { message: 'That’s a lot of requests from one place. Give us a call instead.' }, form });
+    return res.status(429).render('contact', { projectTypes: PROJECT_TYPES, title: 'Request an estimate', description: '', sent: false, errors: { message: 'That’s a lot of requests from one place. Give us a call instead.' }, form });
   }
   // Obvious sales pitches are saved under "Probably spam" in the admin but not emailed.
-  const reason = spamReason(form);
+  const reason = spamReason(form, req.session.contactAt);
   const id = q.leads.insert({ ...form, spam: reason ? 1 : 0, spam_reason: reason || '' });
   if (reason) return res.redirect('/contact?sent=1');
   const to = (res.locals.settings.lead_emails || cfg.MAIL_TO || '').split(',');

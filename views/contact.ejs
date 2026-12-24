@@ -60,7 +60,7 @@
           <div class="field">
             <label for="f-type">Kind of project</label>
             <select id="f-type" name="project_type">
-              <% ['', 'Finish carpentry or millwork', 'Stairs or railings', 'Kitchen or interior remodel', 'Addition or conversion', 'Porch, deck, or patio', 'Historic restoration', 'Commercial or church', 'Repair', 'Something else'].forEach(o => { %>
+              <% ['', ...projectTypes].forEach(o => { %>
                 <option value="<%= o %>" <%= (form.project_type || '') === o ? 'selected' : '' %>><%= o || 'Choose one' %></option>
               <% }) %>
             </select>
