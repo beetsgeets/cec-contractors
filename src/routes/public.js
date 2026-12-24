@@ -141,6 +141,26 @@ r.get('/services', (req, res) => {
   res.render('services', { title: 'Services', description: 'Finish carpentry and millwork, stairs, remodeling and additions, historic restoration, porches and outdoor structures, and commercial carpentry in Greater Cleveland.', groups });
 });
 
+// Small jobs: one photo of a small piece from each of these jobs (skipped if the
+// job or photo has been removed).
+const SMALL_PHOTOS = [
+  { job: SEED.thirdFloor, base: '04', label: 'Shop-built radiator cover' },
+  { job: SEED.westlakeKitchen, base: '07', label: 'Sliding pantry door' },
+  { job: SEED.bookcaseDoor, base: '01', label: 'Bookcase that opens as a door' },
+];
+r.get('/small-jobs', (req, res) => {
+  const examples = SMALL_PHOTOS.map(x => {
+    const job = publishedJobs([x.job])[0];
+    const photo = job && q.photos.forJob(job.id).find(p => p.base === x.base);
+    return photo ? { job, photo, label: x.label } : null;
+  }).filter(Boolean);
+  res.render('small-jobs', {
+    title: 'Small carpentry jobs and repairs in Greater Cleveland',
+    description: 'Doors, trim, stairs, railings, drywall, and porch and deck repairs. Small carpentry jobs in Cuyahoga, Lake, Geauga, Summit, Medina, and Lorain counties. Fully insured.',
+    examples,
+  });
+});
+
 r.get('/about', (req, res) => {
   const how = howWeWorkPhoto();
   res.render('about', { title: 'About', description: 'A family carpentry and construction company serving Greater Cleveland. Formerly Cutting Edge Carpentry.', howJob: how.job, howPhoto: how.photo });
@@ -203,7 +223,7 @@ r.post('/contact', async (req, res) => {
 r.get('/healthz', (req, res) => res.type('text/plain').send('ok'));
 
 r.get('/sitemap.xml', (req, res) => {
-  const urls = ['/', '/work', '/services', '/about', '/contact', ...q.jobs.published().map(j => `/work/${j.slug}`)];
+  const urls = ['/', '/work', '/services', '/small-jobs', '/about', '/contact', ...q.jobs.published().map(j => `/work/${j.slug}`)];
   res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u => `  <url><loc>${cfg.SITE_URL}${u}</loc></url>`).join('\n')}\n</urlset>`);
 });
 r.get('/robots.txt', (req, res) => res.type('text/plain').send(`User-agent: *\nDisallow: /admin\nSitemap: ${cfg.SITE_URL}/sitemap.xml\n`));

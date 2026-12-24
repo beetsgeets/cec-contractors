@@ -18,6 +18,11 @@ try {
     q.meta.set('lead_spam_v2', '1');
     if (flagged) console.log(`Moved ${flagged} earlier request(s) to Probably spam.`);
   }
+  // One-time: tell Bing about the small jobs page.
+  if (q.meta.get('announced_small_jobs') !== '1') {
+    require('./src/lib/indexnow').queue(['/small-jobs', '/services', '/']);
+    q.meta.set('announced_small_jobs', '1');
+  }
 } catch (e) {
   console.error('Seeding failed:', e);
 }

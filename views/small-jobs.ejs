@@ -1,0 +1,64 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<section class="section page-head">
+  <div class="wrap">
+    <h1 class="h1"><%- t('small.title') %></h1>
+    <div class="prose lede narrow-text"><%- t('small.intro') %></div>
+    <div class="cta-actions small-cta">
+      <a class="btn btn-navy btn-lg" href="<%= tel(settings.phone_primary) %>">Call <%= settings.phone_primary_name %>, <%= settings.phone_primary %></a>
+      <a class="btn btn-outline btn-lg" href="/contact">Send us the details</a>
+    </div>
+  </div>
+</section>
+
+<section class="section section-cream">
+  <div class="wrap">
+    <div class="section-head"><h2 class="h2"><%- t('small.list.title') %></h2></div>
+    <dl class="how-list small-list">
+      <% [1,2,3,4,5,6].forEach(n => { %>
+        <div class="how-item"><dt><%- t(`small.${n}.title`) %></dt><dd><%- t(`small.${n}.body`, { multi: false }) %></dd></div>
+      <% }) %>
+    </dl>
+  </div>
+</section>
+
+<% if (examples.length) { %>
+<section class="section">
+  <div class="wrap">
+    <div class="section-head"><h2 class="h2"><%- t('small.work.title') %></h2><p><a href="/work">See all our work</a></p></div>
+    <div class="grid grid-3">
+      <% examples.forEach(x => { %>
+        <a class="card" href="/work/<%= x.job.slug %>">
+          <span class="card-img"><img src="<%= img(x.job.slug, x.photo.base, 'medium') %>" alt="<%= x.label %>, <%= x.job.town %>" loading="lazy" width="<%= x.photo.w %>" height="<%= x.photo.h %>"></span>
+          <span class="card-text"><span class="card-title"><%= x.label %></span><span class="card-meta"><span><%= x.job.town %></span></span></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section class="section section-cream">
+  <div class="wrap narrow">
+    <h2 class="h2"><%- t('small.faq.title') %></h2>
+    <dl class="how-list">
+      <% [1,2,3,4,5].forEach(n => { %>
+        <div class="how-item"><dt><%- t(`small.faq.${n}.title`) %></dt><dd><%- t(`small.faq.${n}.body`, { multi: false }) %></dd></div>
+      <% }) %>
+    </dl>
+  </div>
+</section>
+
+<section class="section section-navy cta">
+  <div class="wrap narrow">
+    <h2 class="h2"><%- t('small.cta.title') %></h2>
+    <div class="prose"><%- t('small.cta.body') %></div>
+    <div class="cta-actions">
+      <a class="btn btn-sky btn-lg" href="<%= tel(settings.phone_primary) %>">Call <%= settings.phone_primary_name %></a>
+      <a class="btn btn-ghost-light btn-lg" href="/contact">Send us the details</a>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

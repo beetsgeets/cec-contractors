@@ -13,7 +13,7 @@ const ENDPOINT = 'https://api.indexnow.org/indexnow';
 // photos) go out as one ping instead of several.
 const DELAY_MS = 60 * 1000;
 
-const MAIN_PAGES = ['/', '/work', '/services', '/about', '/contact'];
+const MAIN_PAGES = ['/', '/work', '/services', '/small-jobs', '/about', '/contact'];
 
 const pending = new Set();
 let timer = null;
@@ -50,6 +50,7 @@ function pagesForTextKey(key) {
     home: ['/'],
     how: ['/', '/about'],
     services: ['/services'],
+    small: ['/small-jobs'],
     about: ['/about'],
     contact: ['/contact'],
     work: ['/work'],
