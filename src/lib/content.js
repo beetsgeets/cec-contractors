@@ -67,6 +67,7 @@ const DEFAULTS = {
     // Small jobs
     'small.title': 'Small carpentry jobs and repairs',
     'small.intro': 'A door that sticks, a loose railing, porch steps that are going soft. You don’t need a big project to call us. The same crew that builds staircases and restores old porches does the small jobs too.',
+    'small.price': 'Small jobs start at $200.',
     'small.link': 'Just need something small fixed? We do that too.',
     'small.list.title': 'What we can help with',
     'small.1.title': 'Doors',
@@ -86,7 +87,7 @@ const DEFAULTS = {
     'small.faq.1.title': 'Is my job too small?',
     'small.faq.1.body': 'Call and ask. If you have a few small things, make a list. Getting them done in one trip usually makes more sense than one at a time.',
     'small.faq.2.title': 'What will it cost?',
-    'small.faq.2.body': 'It depends on the job, so we don’t guess at a price online. Tell us what’s going on and we’ll talk through it and give you an estimate.',
+    'small.faq.2.body': 'Small jobs start at $200, and materials are extra. Past that it depends on the work, so tell us what’s going on and we’ll talk through it and give you an estimate.',
     'small.faq.3.title': 'Should I send photos?',
     'small.faq.3.body': 'Yes, they help a lot. Take one up close and one from farther back. Mention them when you call or fill out the form and we’ll give you a number to text them to.',
     'small.faq.4.title': 'Do you come to my town?',

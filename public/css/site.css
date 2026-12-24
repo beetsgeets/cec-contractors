@@ -206,6 +206,7 @@ p { margin: 0 0 1em; }
 
 /* small jobs page */
 .small-cta { margin-top: 1.6em; }
+.small-price { margin: 1em 0 0; font-weight: 500; color: var(--navy); }
 @media (min-width: 760px) { .small-list { grid-template-columns: repeat(2, 1fr); gap: 28px 40px; } }
 
 /* ---- credibility + cta ---------------------------------------------------------------- */
